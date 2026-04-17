@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>节日月份闯关</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      background: linear-gradient(135deg, #fff8f8 0%, #fffef2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #333;
+    }
+    .app {
+      width: min(960px, 94vw);
+      min-height: 86vh;
+      background: rgba(255,255,255,0.92);
+      border-radius: 24px;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.12);
+      padding: 28px 24px 36px;
+      position: relative;
+      overflow: hidden;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+    .timer, .progress {
+      font-size: 24px;
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: 14px;
+      background: #fff;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+    }
+    .timer { color: #d60000; }
+    .progress { color: #0b6bcb; }
+    .center-wrap {
+      min-height: 58vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px;
+    }
+    .title {
+      font-size: clamp(26px, 4vw, 44px);
+      font-weight: 800;
+      color: #b60000;
+      margin-bottom: 18px;
+      line-height: 1.4;
+    }
+    .subtitle {
+      font-size: 18px;
+      color: #666;
+      margin-bottom: 26px;
+      line-height: 1.8;
+    }
+    .festival {
+      font-size: clamp(34px, 5.4vw, 62px);
+      font-weight: 800;
+      color: #e60012;
+      margin-bottom: 34px;
+      text-align: center;
+      min-height: 110px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.35;
+      padding: 0 10px;
+    }
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(90px, 1fr));
+      gap: 14px;
+      width: min(760px, 100%);
+      margin: 0 auto;
+    }
+    .month-btn, .start-btn, .restart-btn {
+      border: none;
+      border-radius: 16px;
+      cursor: pointer;
+      transition: 0.2s ease;
+      font-weight: 700;
+    }
+    .month-btn {
+      min-height: 66px;
+      padding: 14px 8px;
+      font-size: 22px;
+      background: #fff;
+      color: #d40000;
+      border: 2px solid #ffb3b3;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+      word-break: break-word;
+    }
+    .month-btn:hover:not(:disabled) {
+      transform: translateY(-2px) scale(1.02);
+      background: #fff4f4;
+    }
+    .month-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .start-btn, .restart-btn {
+      padding: 16px 34px;
+      font-size: 28px;
+      background: linear-gradient(135deg, #ff5b5b, #ff8a00);
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(255, 91, 91, 0.28);
+    }
+    .start-btn:hover, .restart-btn:hover {
+      transform: translateY(-2px) scale(1.02);
+    }
+    .note {
+      margin-top: 20px;
+      font-size: 16px;
+      color: #666;
+      line-height: 1.7;
+    }
+
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.28);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 20px;
+    }
+    .modal-mask.show { display: flex; }
+    .modal {
+      width: min(760px, 92vw);
+      background: #fff;
+      border-radius: 22px;
+      padding: 30px 28px;
+      text-align: center;
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.8;
+      box-shadow: 0 16px 36px rgba(0,0,0,0.18);
+    }
+    .modal.red { border: 4px solid #e00000; color: #d10000; }
+    .modal.green { border: 4px solid #18a957; color: #108245; }
+    .modal small {
+      display: block;
+      color: #444;
+      font-size: 21px;
+      font-weight: 600;
+      margin-top: 10px;
+      white-space: pre-line;
+    }
+    .hidden { display: none !important; }
+
+    @media (max-width: 640px) {
+      .app { padding: 20px 16px 26px; }
+      .buttons { grid-template-columns: repeat(3, 1fr); }
+      .festival { min-height: 140px; }
+      .modal { font-size: 22px; padding: 22px 18px; }
+      .modal small { font-size: 17px; }
+      .timer, .progress { font-size: 20px; }
+      .month-btn { font-size: 18px; min-height: 60px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="progress" id="progress">题目：0 / 0</div>
+      <div class="timer" id="timer">计时：0.0秒｜本题倒计时：8秒</div>
+    </div>
+
+    <div class="center-wrap" id="startScreen">
+      <div class="title">节日月份闯关</div>
+      <div class="subtitle">
+        点击“开始”后，会随机出现英文节日名称。<br>
+        请在 5 秒内点击对应的月份。答对自动进入下一题。
+      </div>
+      <button class="start-btn" id="startBtn">开始</button>
+      <div class="note">
+        规则：每题都有 12 个选项；超时或答错都会记录，全部完成后显示闯关结果与错题汇总。<br>
+        特殊题：summer vacation 与 Mid-Autumn Festival 使用组合选项作答。
+      </div>
+    </div>
+
+    <div class="center-wrap hidden" id="gameScreen">
+      <div class="festival" id="festivalName">New Year's Day</div>
+      <div class="buttons" id="monthButtons"></div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="modalMask">
+    <div class="modal red" id="modalBox">
+      <div id="modalTitle"></div>
+      <small id="modalText"></small>
+    </div>
+  </div>
+
+  <script>
+    const festivals = [
+      { en: "New Year's Day", zh: "新年", answer: "1", monthText: "1月1日" },
+      { en: "winter vacation", zh: "寒假", answer: "2", monthText: "2月" },
+      { en: "Spring Festival", zh: "春节", answer: "2", monthText: "2月" },
+      { en: "Lantern Festival", zh: "元宵节", answer: "2", monthText: "2月" },
+      { en: "Tree Planting Day", zh: "植树节", answer: "3", monthText: "3月12日" },
+      { en: "Qingming Festival", zh: "清明节", answer: "4", monthText: "4月" },
+      { en: "April Fool's Day", zh: "愚人节", answer: "4", monthText: "4月1日" },
+      { en: "Labour Day", zh: "劳动节", answer: "5", monthText: "5月1日" },
+      { en: "May Day", zh: "劳动节", answer: "5", monthText: "5月1日" },
+      { en: "Mother's Day", zh: "母亲节", answer: "5", monthText: "5月" },
+      { en: "Father's Day", zh: "父亲节", answer: "6", monthText: "6月" },
+      { en: "Children's Day", zh: "儿童节", answer: "6", monthText: "6月1日" },
+      { en: "Dragon Boat Festival", zh: "端午节/龙舟节", answer: "6", monthText: "6月" },
+      { en: "summer vacation", zh: "暑假", answer: "7and8", monthText: "7月和8月", special: "summer" },
+      { en: "Army Day", zh: "建军节", answer: "8", monthText: "8月1日" },
+      { en: "Mid-Autumn Festival", zh: "中秋节", answer: "9or10", monthText: "9月或10月", special: "midautumn" },
+      { en: "Teachers' Day", zh: "教师节", answer: "9", monthText: "9月10日" },
+      { en: "China's National Day", zh: "国庆节", answer: "10", monthText: "10月1日" },
+      { en: "Halloween", zh: "万圣节", answer: "10", monthText: "10月31日" },
+      { en: "America Thanksgiving Day", zh: "美国感恩节", answer: "11", monthText: "11月" },
+      { en: "Christmas", zh: "圣诞节", answer: "12", monthText: "12月25日" }
+    ];
+
+    const summerPool = [
+      "1and2","1or2","2and3","2or3","3and4","3or4","4and5","4or5",
+      "5and6","5or6","6and7","6or7","7and8","7or8","8and9","8or9",
+      "9and10","9or10","10and11","10or11","11and12","11or12","6and8","7or9"
+    ];
+
+    const midAutumnPool = [
+      "1and2","1or2","2and3","2or3","3and4","3or4","4and5","4or5",
+      "5and6","5or6","6and7","6or7","7and8","7or8","8and9","8or9",
+      "9and10","9or10","10and11","10or11","11and12","11or12","8and10","9and11"
+    ];
+
+    const startBtn = document.getElementById('startBtn');
+    const startScreen = document.getElementById('startScreen');
+    const gameScreen = document.getElementById('gameScreen');
+    const festivalName = document.getElementById('festivalName');
+    const monthButtons = document.getElementById('monthButtons');
+    const timerEl = document.getElementById('timer');
+    const progressEl = document.getElementById('progress');
+    const modalMask = document.getElementById('modalMask');
+    const modalBox = document.getElementById('modalBox');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalText = document.getElementById('modalText');
+
+    let quizList = [];
+    let currentIndex = 0;
+    let questionCountdown = 8;
+    let countdownTimer = null;
+    let gameTimer = null;
+    let elapsedSeconds = 0;
+    let wrongItems = [];
+    let gameActive = false;
+    let answered = false;
+    let currentOptions = [];
+
+    function shuffle(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function getExplainText(item) {
+      return `${item.en}（${item.zh}）是在${item.monthText}`;
+    }
+
+    function getFailText(prefix, item) {
+      return `${prefix}${item.en}（${item.zh}）是在${item.monthText}`;
+    }
+
+    function updateTopbar() {
+      timerEl.textContent = `计时：${elapsedSeconds.toFixed(1)}秒｜本题倒计时：${questionCountdown}秒`;
+      if (quizList.length === 0) {
+        progressEl.textContent = '题目：0 / 0';
+      } else {
+        progressEl.textContent = `题目：${Math.min(currentIndex + 1, quizList.length)} / ${quizList.length}`;
+      }
+    }
+
+    function getOptionsForItem(item) {
+      if (item.special === 'summer') {
+        const options = shuffle(summerPool.filter(x => x !== item.answer)).slice(0, 11);
+        options.push(item.answer);
+        return shuffle(options);
+      }
+      if (item.special === 'midautumn') {
+        const options = shuffle(midAutumnPool.filter(x => x !== item.answer)).slice(0, 11);
+        options.push(item.answer);
+        return shuffle(options);
+      }
+      return Array.from({ length: 12 }, (_, i) => String(i + 1));
+    }
+
+    function renderButtons(options) {
+      monthButtons.innerHTML = '';
+      options.forEach(value => {
+        const btn = document.createElement('button');
+        btn.className = 'month-btn';
+        btn.textContent = value;
+        btn.addEventListener('click', () => chooseAnswer(value));
+        monthButtons.appendChild(btn);
+      });
+    }
+
+    function setButtonsDisabled(disabled) {
+      [...monthButtons.children].forEach(btn => btn.disabled = disabled);
+    }
+
+    function showModal(type, title, text, autoClose = 1800, callback = null) {
+      modalBox.className = `modal ${type}`;
+      modalTitle.textContent = title;
+      modalText.textContent = text;
+      modalMask.classList.add('show');
+      if (autoClose) {
+        setTimeout(() => {
+          modalMask.classList.remove('show');
+          if (callback) callback();
+        }, autoClose);
+      }
+    }
+
+    function hideModal() {
+      modalMask.classList.remove('show');
+    }
+
+    function startGame() {
+      quizList = shuffle(festivals);
+      currentIndex = 0;
+      wrongItems = [];
+      elapsedSeconds = 0;
+      gameActive = true;
+      answered = false;
+      currentOptions = [];
+      startScreen.classList.add('hidden');
+      gameScreen.classList.remove('hidden');
+
+      if (gameTimer) clearInterval(gameTimer);
+      gameTimer = setInterval(() => {
+        elapsedSeconds += 0.1;
+        elapsedSeconds = Math.round(elapsedSeconds * 10) / 10;
+        updateTopbar();
+      }, 100);
+
+      showQuestion();
+    }
+
+    function showQuestion() {
+      hideModal();
+      if (currentIndex >= quizList.length) {
+        finishGame();
+        return;
+      }
+
+      answered = false;
+      const item = quizList[currentIndex];
+      festivalName.textContent = item.en;
+      currentOptions = getOptionsForItem(item);
+      renderButtons(currentOptions);
+
+      questionCountdown = 8;
+      setButtonsDisabled(false);
+      updateTopbar();
+
+      if (countdownTimer) clearInterval(countdownTimer);
+      countdownTimer = setInterval(() => {
+        questionCountdown -= 1;
+        updateTopbar();
+        if (questionCountdown <= 0) {
+          clearInterval(countdownTimer);
+          handleTimeout();
+        }
+      }, 1000);
+    }
+
+    function chooseAnswer(value) {
+      if (!gameActive || answered) return;
+      answered = true;
+      clearInterval(countdownTimer);
+      setButtonsDisabled(true);
+      const item = quizList[currentIndex];
+
+      if (value === item.answer) {
+        currentIndex += 1;
+        setTimeout(showQuestion, 260);
+      } else {
+        wrongItems.push(item);
+        showModal(
+          'red',
+          `错误❗️`,
+          getExplainText(item),
+          2200,
+          () => {
+            currentIndex += 1;
+            showQuestion();
+          }
+        );
+      }
+    }
+
+    function handleTimeout() {
+      if (!gameActive || answered) return;
+      answered = true;
+      setButtonsDisabled(true);
+      const item = quizList[currentIndex];
+      wrongItems.push(item);
+      showModal(
+        'red',
+        '已超时❗️',
+        getExplainText(item),
+        2400,
+        () => {
+          currentIndex += 1;
+          showQuestion();
+        }
+      );
+    }
+
+    function finishGame() {
+      gameActive = false;
+      clearInterval(countdownTimer);
+      clearInterval(gameTimer);
+      setButtonsDisabled(true);
+
+      const oldBtn = document.querySelector('.restart-btn');
+      if (oldBtn) oldBtn.remove();
+
+      if (wrongItems.length === 0) {
+        showModal(
+          'green',
+          '恭喜🎉节日闯关成功！',
+          `用时 ${elapsedSeconds.toFixed(1)} 秒。\n一轮结束。`,
+          0
+        );
+      } else {
+        const uniqueWrongs = [];
+        const seen = new Set();
+        wrongItems.forEach(item => {
+          const key = item.en + '_' + item.answer;
+          if (!seen.has(key)) {
+            seen.add(key);
+            uniqueWrongs.push(item);
+          }
+        });
+        const summary = uniqueWrongs.map(item => `• ${getExplainText(item)}`).join('\n');
+        showModal(
+          'red',
+          '闯关失败，以下是不会的节日月份，请掌握',
+          summary,
+          0
+        );
+      }
+
+      const restartBtn = document.createElement('button');
+      restartBtn.className = 'restart-btn';
+      restartBtn.textContent = '再来一轮';
+      restartBtn.onclick = () => {
+        restartBtn.remove();
+        startGame();
+      };
+
+      modalText.appendChild(document.createElement('br'));
+      modalText.appendChild(restartBtn);
+    }
+
+    startBtn.addEventListener('click', startGame);
+    updateTopbar();
+  </script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"7939e04a4baf43c8b86a560f74aac60e","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
